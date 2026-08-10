@@ -99,6 +99,19 @@ async function upsertMedia(
     return existing.docs[0].id
   }
 
+  // Also match Payload's auto-suffixed duplicates (foo-1.jpg).
+  const prefixed = await payload.find({
+    collection: 'media',
+    where: { filename: { contains: item.filename.replace(/\.[^.]+$/, '') } },
+    limit: 20,
+  })
+  const match = prefixed.docs.find(
+    (doc) => String(doc.filename || '').replace(/-\d+(\.[^.]+)$/, '$1') === item.filename,
+  )
+  if (match) {
+    return match.id
+  }
+
   const file = await downloadFile(item.url, item.filename)
   const created = await payload.create({
     collection: 'media',
