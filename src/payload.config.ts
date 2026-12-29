@@ -1,6 +1,7 @@
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -58,6 +59,16 @@ export default buildConfig({
         },
       },
       enabled: Boolean(process.env.S3_BUCKET),
+    }),
+    // Vercel's filesystem is read-only, so uploads there need object storage.
+    vercelBlobStorage({
+      collections: {
+        media: true,
+      },
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+      // Upload straight from the browser: Vercel rejects request bodies over 4.5 MB.
+      clientUploads: true,
+      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN) && !process.env.S3_BUCKET,
     }),
   ],
 })
